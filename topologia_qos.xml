@@ -1,0 +1,171 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<scenario>
+  <networks>
+    <network id="1" name="SW1" icon="" canvas="0" type="SWITCH">
+      <position x="190.0" y="270.0" lat="47.57671214672591" lon="-122.12976402019024" alt="2.0"/>
+    </network>
+    <network id="2" name="SW2" icon="" canvas="0" type="SWITCH">
+      <position x="850.0" y="270.0" lat="47.57671214672591" lon="-122.12087069887747" alt="2.0"/>
+    </network>
+  </networks>
+  <devices>
+    <device id="10" name="voip" icon="" canvas="0" type="PC" class="" image="" compose="" compose_name="">
+      <position x="54.0" y="139.0" lat="47.577902934416485" lon="-122.13159658336984" alt="2.0"/>
+      <services>
+        <service name="DefaultRoute"/>
+      </services>
+    </device>
+    <device id="12" name="video" icon="" canvas="0" type="PC" class="" image="" compose="" compose_name="">
+      <position x="55.0" y="214.0" lat="47.57722118905263" lon="-122.13158310864058" alt="2.0"/>
+      <services>
+        <service name="DefaultRoute"/>
+      </services>
+    </device>
+    <device id="14" name="bulk-ftp" icon="" canvas="0" type="PC" class="" image="" compose="" compose_name="">
+      <position x="58.0" y="294.0" lat="47.57649398421379" lon="-122.1315426844528" alt="2.0"/>
+      <services>
+        <service name="DefaultRoute"/>
+      </services>
+    </device>
+    <device id="17" name="rogue" icon="" canvas="0" type="PC" class="" image="" compose="" compose_name="">
+      <position x="55.0" y="399.0" lat="47.57553951253572" lon="-122.13158310864058" alt="2.0"/>
+      <services>
+        <service name="DefaultRoute"/>
+      </services>
+    </device>
+    <device id="20" name="classif" icon="" canvas="0" type="router" class="" image="" compose="" compose_name="">
+      <position x="300.0" y="270.0" lat="47.57671214672591" lon="-122.12828179997145" alt="2.0"/>
+      <services>
+        <service name="IPForward"/>
+      </services>
+    </device>
+    <device id="21" name="fw" icon="" canvas="0" type="router" class="" image="" compose="" compose_name="">
+      <position x="434.0" y="272.0" lat="47.57669396655129" lon="-122.12647618625036" alt="2.0"/>
+      <services>
+        <service name="IPForward"/>
+      </services>
+    </device>
+    <device id="22" name="policer" icon="" canvas="0" type="router" class="" image="" compose="" compose_name="">
+      <position x="546.0" y="272.0" lat="47.57669396655129" lon="-122.12496701657304" alt="2.0"/>
+      <services>
+        <service name="IPForward"/>
+      </services>
+    </device>
+    <device id="30" name="s_voip" icon="" canvas="0" type="PC" class="" image="" compose="" compose_name="">
+      <position x="970.0" y="150.0" lat="47.57780294565193" lon="-122.11925373136604" alt="2.0"/>
+      <services>
+        <service name="DefaultRoute"/>
+      </services>
+    </device>
+    <device id="31" name="s_video" icon="" canvas="0" type="PC" class="" image="" compose="" compose_name="">
+      <position x="970.0" y="250.0" lat="47.576893948125" lon="-122.11925373136604" alt="2.0"/>
+      <services>
+        <service name="DefaultRoute"/>
+      </services>
+    </device>
+    <device id="32" name="s_bulk" icon="" canvas="0" type="PC" class="" image="" compose="" compose_name="">
+      <position x="970.0" y="350.0" lat="47.57598493481728" lon="-122.11925373136604" alt="2.0"/>
+      <services>
+        <service name="DefaultRoute"/>
+      </services>
+    </device>
+    <device id="3" name="monitor" icon="" canvas="1" type="mdr" class="" image="" compose="" compose_name="">
+      <position x="701.0" y="269.0" lat="47.576721236810855" lon="-122.12287843353745" alt="2.0"/>
+      <services>
+        <service name="IPForward"/>
+        <service name="zebra"/>
+        <service name="OSPFv3MDR"/>
+      </services>
+    </device>
+  </devices>
+  <links>
+    <link node1="1" node2="10">
+      <iface1 id="0" name="veth1.0.1"/>
+      <iface2 id="0" name="eth0" mac="00:00:00:aa:0a:00" ip4="10.0.1.11" ip4_mask="24"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="1" node2="12">
+      <iface1 id="2" name="veth1.2.1"/>
+      <iface2 id="0" name="eth0" mac="00:00:00:aa:0c:00" ip4="10.0.1.21" ip4_mask="24"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="1" node2="14">
+      <iface1 id="4" name="veth1.4.1"/>
+      <iface2 id="0" name="eth0" mac="00:00:00:aa:0e:00" ip4="10.0.1.31" ip4_mask="24"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="1" node2="17">
+      <iface1 id="7" name="veth1.7.1"/>
+      <iface2 id="0" name="eth0" mac="00:00:00:aa:11:00" ip4="10.0.1.99" ip4_mask="24"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="1" node2="20">
+      <iface1 id="8" name="veth1.8.1"/>
+      <iface2 id="0" name="eth0" mac="00:00:00:aa:14:00" ip4="10.0.1.1" ip4_mask="24"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="20" node2="21">
+      <iface1 id="1" name="eth1" mac="00:00:00:aa:14:01" ip4="10.0.2.1" ip4_mask="30"/>
+      <iface2 id="0" name="eth0" mac="00:00:00:aa:15:00" ip4="10.0.2.2" ip4_mask="30"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="21" node2="22">
+      <iface1 id="1" name="eth1" mac="00:00:00:aa:15:01" ip4="10.0.3.1" ip4_mask="30"/>
+      <iface2 id="0" name="eth0" mac="00:00:00:aa:16:00" ip4="10.0.3.2" ip4_mask="30"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="2" node2="30">
+      <iface1 id="1" name="veth2.1.1"/>
+      <iface2 id="0" name="eth0" mac="00:00:00:aa:1e:00" ip4="10.0.9.11" ip4_mask="24"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="2" node2="31">
+      <iface1 id="2" name="veth2.2.1"/>
+      <iface2 id="0" name="eth0" mac="00:00:00:aa:1f:00" ip4="10.0.9.21" ip4_mask="24"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="2" node2="32">
+      <iface1 id="3" name="veth2.3.1"/>
+      <iface2 id="0" name="eth0" mac="00:00:00:aa:20:00" ip4="10.0.9.31" ip4_mask="24"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="22" node2="3">
+      <iface1 id="1" name="eth1" ip4="10.0.1.1" ip4_mask="24" ip6="2001:0:0:1::1" ip6_mask="64"/>
+      <iface2 id="0" name="eth0" ip4="10.0.1.2" ip4_mask="24" ip6="2001:0:0:1::2" ip6_mask="64"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="3" node2="2">
+      <iface1 id="1" name="eth1" ip4="10.0.9.1" ip4_mask="24" ip6="2001::1" ip6_mask="64"/>
+      <iface2 id="0" name="veth2.0.1"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+  </links>
+  <session_origin lat="47.579166412353516" lon="-122.13232421875" alt="2.0" scale="150.0"/>
+  <session_options>
+    <configuration name="controlnet" value=""/>
+    <configuration name="controlnet0" value=""/>
+    <configuration name="controlnet1" value=""/>
+    <configuration name="controlnet2" value=""/>
+    <configuration name="controlnet3" value=""/>
+    <configuration name="controlnet_updown_script" value=""/>
+    <configuration name="enablerj45" value="1"/>
+    <configuration name="preservedir" value="0"/>
+    <configuration name="enablesdt" value="0"/>
+    <configuration name="sdturl" value="tcp://127.0.0.1:50000/"/>
+    <configuration name="ovs" value="0"/>
+    <configuration name="platform_id_start" value="1"/>
+    <configuration name="nem_id_start" value="1"/>
+    <configuration name="link_enabled" value="1"/>
+    <configuration name="loss_threshold" value="30"/>
+    <configuration name="link_interval" value="1"/>
+    <configuration name="link_timeout" value="4"/>
+    <configuration name="mtu" value="0"/>
+    <configuration name="checksums" value="0"/>
+  </session_options>
+  <session_metadata>
+    <configuration name="shapes" value="[]"/>
+    <configuration name="edges" value="[]"/>
+    <configuration name="hidden" value="[]"/>
+    <configuration name="canvas" value="{&quot;gridlines&quot;: true, &quot;canvases&quot;: [{&quot;id&quot;: 1, &quot;wallpaper&quot;: null, &quot;wallpaper_style&quot;: 1, &quot;fit_image&quot;: false, &quot;dimensions&quot;: [1000, 750]}]}"/>
+  </session_metadata>
+</scenario>
