@@ -1,0 +1,28 @@
+# FW VNF: whitelist , policy drop.
+flush ruleset
+table inet qosfw {
+  counter c_rogue  { }
+  counter c_unauth { }
+  set clients { type ipv4_addr; elements = { 10.0.1.11, 10.0.1.21, 10.0.1.31 } }
+
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+
+    ct state invalid drop
+    ct state established,related accept
+
+    # non authorized host
+    ip saddr 10.0.1.99 counter name c_rogue drop
+
+    # services allowed: src -> dest : port
+    ip saddr 10.0.1.11 ip daddr 10.0.9.11 udp dport 16384-16484 accept   # VoIP
+    ip saddr 10.0.1.21 ip daddr 10.0.9.21 udp dport 5004-5010   accept   # vídeo (dados)
+    ip saddr 10.0.1.21 ip daddr 10.0.9.21 tcp dport 5004-5010   accept   # vídeo (controlo iperf3)
+    ip saddr 10.0.1.31 ip daddr 10.0.9.31 tcp dport 20-21       accept   # bulk/FTP
+
+    ip saddr @clients ip daddr 10.0.9.0/24 icmp type echo-request limit rate 10/second accept
+
+    limit rate 5/second log prefix "FW-DROP "
+    counter name c_unauth drop
+  }
+}

@@ -1,0 +1,9 @@
+run/*
+!run/.gitkeep
+results/*
+!results/.gitkeep
+__pycache__/
+.venv/
+.qos-runs/
+docker/core/
+docker/state/

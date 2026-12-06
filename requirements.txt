@@ -1,0 +1,4 @@
+# Dependências Python do projeto (instaladas no venv .venv/ por scripts/install_deps.sh)
+scapy==2.8.0                # VNF classificador (parsing/marcação) e monitor (sniffer)
+NetfilterQueue==1.1.0       # VNF classificador (NFQUEUE). Compila contra libnetfilter-queue-dev (apt)
+prometheus_client==0.26.0   # métricas do monitor (opcional)

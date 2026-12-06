@@ -1,0 +1,10 @@
+{
+  "_doc": "Rules; the first to match defines the class. O DSCP coming from hosts is ignored.",
+  "default": "BE",
+  "rules": [
+    {"name": "voip-rtp",   "proto": "udp", "dport": [16384, 16484], "class": "EF",   "rtp_check": true},
+    {"name": "video-rtp",  "proto": "udp", "dport": [5004, 5010],   "class": "AF41"},
+    {"name": "video-http", "proto": "tcp", "dport": [8080, 8080],   "class": "AF41"},
+    {"name": "bulk-ftp",   "proto": "tcp", "dport": [20, 21],       "class": "BE"}
+  ]
+}

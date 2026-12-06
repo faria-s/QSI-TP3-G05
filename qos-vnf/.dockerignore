@@ -1,0 +1,8 @@
+.venv
+run
+results
+docker/state
+docker/core
+.git
+__pycache__
+*.zip
