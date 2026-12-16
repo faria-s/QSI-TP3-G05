@@ -7,3 +7,5 @@ __pycache__/
 .qos-runs/
 docker/core/
 docker/state/
+qos-vnf/results/*
+!qos-vnf/results/.gitkeep

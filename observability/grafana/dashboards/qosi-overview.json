@@ -1,0 +1,157 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bps" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "id": 1,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [{ "expr": "qos_bps{cls=~\"$class\",mode=~\"baseline|qos\"}", "legendFormat": "{{mode}} / {{run_id}} / {{cls}}", "refId": "A" }],
+      "title": "Bandwidth by class and mode",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "pps" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "id": 2,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [{ "expr": "qos_pps{cls=~\"$class\",mode=~\"baseline|qos\"}", "legendFormat": "{{mode}} / {{run_id}} / {{cls}}", "refId": "A" }],
+      "title": "Packet rate by class and mode",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "id": 3,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [{ "expr": "qos_owd_ms{cls=~\"$class\",mode=~\"baseline|qos\"}", "legendFormat": "{{mode}} / {{run_id}} / {{cls}}", "refId": "A" }],
+      "title": "Average one-way delay",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "id": 4,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [{ "expr": "qos_jitter_ms{cls=~\"$class\",mode=~\"baseline|qos\"}", "legendFormat": "{{mode}} / {{run_id}} / {{cls}}", "refId": "A" }],
+      "title": "RTP jitter",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "id": 5,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [{ "expr": "qos_lost{cls=~\"$class\",mode=~\"baseline|qos\"}", "legendFormat": "{{mode}} / {{run_id}} / {{cls}}", "refId": "A" }],
+      "title": "RTP packets lost per run",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 1 }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "id": 6,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "up{job=\"qosi-exporter\"}", "legendFormat": "CSV exporter", "refId": "A" }],
+      "title": "CSV exporter scrape health (1 = up)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "id": 7,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "time() - qos_monitor_last_sample_timestamp_seconds{mode=~\"baseline|qos\"}", "legendFormat": "{{mode}} / {{run_id}}", "refId": "A" }],
+      "title": "Age of latest sample by mode",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bps" }, "overrides": [] },
+      "gridPos": { "h": 4, "w": 5, "x": 0, "y": 32 },
+      "id": 8,
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "auto", "textMode": "auto" },
+      "targets": [{ "expr": "avg_over_time(qos_bps{cls=~\"$class\",mode=~\"baseline|qos\"}[$__range])", "legendFormat": "{{mode}} / {{run_id}} / {{cls}}", "instant": true, "refId": "A" }],
+      "title": "Mean throughput over selected range",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "pps" }, "overrides": [] },
+      "gridPos": { "h": 4, "w": 5, "x": 5, "y": 32 },
+      "id": 9,
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "auto", "textMode": "auto" },
+      "targets": [{ "expr": "avg_over_time(qos_pps{cls=~\"$class\",mode=~\"baseline|qos\"}[$__range])", "legendFormat": "{{mode}} / {{run_id}} / {{cls}}", "instant": true, "refId": "A" }],
+      "title": "Mean packet rate over selected range",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "gridPos": { "h": 4, "w": 5, "x": 10, "y": 32 },
+      "id": 10,
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "auto", "textMode": "auto" },
+      "targets": [{ "expr": "avg_over_time(qos_owd_ms{cls=~\"$class\",mode=~\"baseline|qos\"}[$__range])", "legendFormat": "{{mode}} / {{run_id}} / {{cls}}", "instant": true, "refId": "A" }],
+      "title": "Mean one-way delay over selected range",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "gridPos": { "h": 4, "w": 5, "x": 15, "y": 32 },
+      "id": 11,
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "auto", "textMode": "auto" },
+      "targets": [{ "expr": "avg_over_time(qos_jitter_ms{cls=~\"$class\",mode=~\"baseline|qos\"}[$__range])", "legendFormat": "{{mode}} / {{run_id}} / {{cls}}", "instant": true, "refId": "A" }],
+      "title": "Mean jitter over selected range",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 32 },
+      "id": 12,
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "auto", "textMode": "auto" },
+      "targets": [{ "expr": "max_over_time(qos_lost{cls=~\"$class\",mode=~\"baseline|qos\"}[$__range])", "legendFormat": "{{mode}} / {{run_id}} / {{cls}}", "instant": true, "refId": "A" }],
+      "title": "Max RTP packets lost over selected range",
+      "type": "stat"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 41,
+  "tags": ["qosi", "qos", "prometheus"],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": { "selected": true, "text": "All", "value": "$__all" },
+        "datasource": { "type": "prometheus", "uid": "qosi-prometheus" },
+        "definition": "label_values(qos_bps, cls)",
+        "includeAll": true,
+        "label": "DSCP class",
+        "name": "class",
+        "query": { "query": "label_values(qos_bps, cls)", "refId": "StandardVariableQuery" },
+        "refresh": 1,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": { "from": "now-15m", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "QoSI - Baseline vs QoS",
+  "uid": "qosi-overview",
+  "version": 1
+}

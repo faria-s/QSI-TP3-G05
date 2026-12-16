@@ -248,6 +248,28 @@ def _ensure_servers(core: Any, session: int, nodes: dict[str, int], session_dir:
     return _start_servers(core, session, nodes, session_dir)
 
 
+def _write_experiment_state(
+    mode: str | None,
+    started_at: float | None = None,
+    active: bool | None = None,
+    run_id: str | None = None,
+) -> None:
+    state_path = _RUNS / "current-experiment.json"
+    valid_mode = mode in ("baseline", "qos")
+    is_active = valid_mode if active is None else active and valid_mode
+    if is_active and started_at is None:
+        started_at = time.time()
+    payload = {
+        "active": is_active,
+        "mode": mode if valid_mode else None,
+        "run_id": run_id if valid_mode else None,
+        "started_at": started_at if valid_mode else None,
+    }
+    temp_path = state_path.with_suffix(".tmp")
+    temp_path.write_text(json.dumps(payload))
+    temp_path.replace(state_path)
+
+
 def _run_action(args: argparse.Namespace) -> None:
     with _core_conn() as core:
         session, nodes = _resolve_session_and_nodes(core, args.session)
@@ -259,11 +281,13 @@ def _run_action(args: argparse.Namespace) -> None:
             fcntl.flock(lf, fcntl.LOCK_EX)
 
             if args.action == "start":
+                _write_experiment_state(None)
                 run_dir = _start_servers(core, session, nodes, session_dir)
                 print(f"[start] Ready. Logs in: {run_dir / 'logs'}")
                 return
 
             if args.action == "stop":
+                _write_experiment_state(None)
                 _stop_servers(core, session, nodes, session_dir)
                 return
 
@@ -369,31 +393,47 @@ def _run_action(args: argparse.Namespace) -> None:
                     )
                 )
 
-            procs = [
-                subprocess.Popen(
-                    [
-                        _CORE_PYTHON,
-                        "-c",
-                        "import sys; from core.api.grpc.client import CoreGrpcClient; "
-                        "c = CoreGrpcClient(); c.connect(); "
-                        "st, out = c.node_command(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], shell=True); "
-                        "c.close(); sys.stdout.write(out); sys.exit(st)",
-                        str(session),
-                        str(nodes[node_name]),
-                        cmd_str,
-                    ],
-                    stdout=(logs / f"client_{label}.log").open("w"),
-                    stderr=subprocess.STDOUT,
+            experiment_started_at = time.time()
+            experiment_run_id = f"s{session}-{int(experiment_started_at * 1000)}"
+            _write_experiment_state(
+                args.action,
+                experiment_started_at,
+                active=True,
+                run_id=experiment_run_id,
+            )
+            try:
+                procs = [
+                    subprocess.Popen(
+                        [
+                            _CORE_PYTHON,
+                            "-c",
+                            "import sys; from core.api.grpc.client import CoreGrpcClient; "
+                            "c = CoreGrpcClient(); c.connect(); "
+                            "st, out = c.node_command(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], shell=True); "
+                            "c.close(); sys.stdout.write(out); sys.exit(st)",
+                            str(session),
+                            str(nodes[node_name]),
+                            cmd_str,
+                        ],
+                        stdout=(logs / f"client_{label}.log").open("w"),
+                        stderr=subprocess.STDOUT,
+                    )
+                    for label, node_name, cmd_str in client_specs
+                ]
+
+                for p in procs:
+                    rc = p.wait()
+                    if rc != 0:
+                        raise RuntimeError(f"A client exited with code {rc}. Check {logs}")
+
+                print(f"[done] Experiment --{args.action} finished. Logs in: {logs}")
+            finally:
+                _write_experiment_state(
+                    args.action,
+                    experiment_started_at,
+                    active=False,
+                    run_id=experiment_run_id,
                 )
-                for label, node_name, cmd_str in client_specs
-            ]
-
-            for p in procs:
-                rc = p.wait()
-                if rc != 0:
-                    raise RuntimeError(f"A client exited with code {rc}. Check {logs}")
-
-            print(f"[done] Experiment --{args.action} finished. Logs in: {logs}")
 
 
 def parse_args() -> argparse.Namespace:
