@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QoS VNFs dashboard</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f6;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e6e6e6;--axis:#bdbdbd;--band:#f1f6fd;--line:#dcdcdc;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f0f0f;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#2c2c2c;--axis:#555;--band:#1d2530;--line:#333;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f0f0f;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#2c2c2c;--axis:#555;--band:#1d2530;--line:#333;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+h1{font-size:16px;margin:0;font-weight:650}
+nav{display:flex;gap:4px}
+button,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+button{cursor:pointer}nav button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--axis)}.dot.on{background:#0aac23;box-shadow:0 0 0 3px #0aac2333}
+main{padding:16px;max-width:1280px;margin:0 auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile .l{font-size:12px;color:var(--ink2)}.tile .v{font-size:24px;font-weight:650;line-height:1.2}.tile .v small{font-size:12px;font-weight:400;color:var(--ink2);margin-left:3px}.tile .n{font-size:12px;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 12px 8px;position:relative;min-width:0}
+.card h3{margin:0;font-size:14px;font-weight:650}.card p{margin:2px 0 6px;font-size:12px;color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin:2px 0 4px}
+.legend i{display:inline-block;width:16px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
+.legend i.d{border-top-style:dashed}.legend i.b{height:10px;width:10px;border:0;border-radius:2px;margin-right:5px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--ink2);font-size:11px}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);box-shadow:0 2px 8px #0003;border-radius:6px;padding:6px 8px;font-size:12px;white-space:nowrap;z-index:4;display:none}
+.tip b{display:block;margin-bottom:2px}.tip span.k{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+details{font-size:12px;color:var(--ink2);margin-top:4px}details summary{cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:3px 8px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+.scroll{max-height:220px;overflow:auto}
+.empty{color:var(--ink2);padding:26px 8px;text-align:center}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:15px;margin:18px 0 8px}
+.note{font-size:12px;color:var(--ink2);margin-top:14px}
+@media (max-width:600px){main{padding:10px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>QoS VNFs</h1>
+  <nav id="tabs"></nav>
+  <span class="sp"></span>
+  <span class="pill"><span class="dot" id="dot"></span><span id="state">…</span></span>
+  <button id="theme" title="Tema">◐</button>
+</header>
+<main id="main"></main>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const FLOWS=[["voip","VoIP","--s1"],["video","Vídeo","--s2"],["bulk","Bulk (FTP)","--s3"],["rogue","Rogue","--s4"]];
+const CLASSES=[["EF","EF (VoIP)","--s1"],["AF41","AF41 (vídeo)","--s2"],["BE","BE (bulk)","--s3"]];
+const LINK_MBIT=10;
+let tab="run",runId="auto",runs=[],timer=null,lastActive=null;
+
+// ---------------------------------------------------------------- helpers
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=(x,d=2)=>x==null||Number.isNaN(x)?"–":(Math.abs(x)>=1000?x.toLocaleString("pt-PT",{maximumFractionDigits:0}):x.toFixed(d));
+const api=async u=>{const r=await fetch(u);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);return r.json()};
+function nice(max,n=4){if(!(max>0))return{max:1,step:.25};const raw=max/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;
+  const s=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;return{max:Math.ceil(max/s)*s,step:s}}
+function bsearch(a,x){let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi)>>1;a[m]<x?lo=m+1:hi=m}return lo&&Math.abs(a[lo-1]-x)<Math.abs(a[lo]-x)?lo-1:lo}
+function sumSeries(list,name,color){const l=list.filter(Boolean);if(!l.length)return null;const t=l[0].t;
+  return{name,color,t,v:t.map((_,i)=>l.reduce((a,s)=>a+(s.v[i]??0),0))}}
+const theme=()=>{try{return localStorage.getItem("qosi-theme")}catch(e){return null}};
+function applyTheme(t){if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
+applyTheme(theme());
+$("#theme").onclick=()=>{const n=theme()==="dark"?"light":theme()==="light"?null:"dark";try{n?localStorage.setItem("qosi-theme",n):localStorage.removeItem("qosi-theme")}catch(e){}applyTheme(n)};
+
+// ---------------------------------------------------------------- line chart (inline SVG)
+function lineChart(host,o){
+  const card=document.createElement("div");card.className="card";
+  const ser=o.series.filter(s=>s&&s.t&&s.t.length);
+  card.innerHTML=`<h3>${esc(o.title)}</h3><p>${esc(o.sub||"")}</p>`;
+  host.appendChild(card);
+  if(!ser.length){card.insertAdjacentHTML("beforeend",`<div class="empty">Sem dados nesta janela${o.hint?` — ${esc(o.hint)}`:""}</div>`);return}
+  if(ser.length>1||o.legend)card.insertAdjacentHTML("beforeend",`<div class="legend">${ser.map(s=>`<span><i class="${s.dash?"d":""}" style="border-color:var(${s.color})"></i>${esc(s.name)}</span>`).join("")}</div>`);
+  const wrap=document.createElement("div");wrap.style.position="relative";card.appendChild(wrap);
+  const tip=document.createElement("div");tip.className="tip";wrap.appendChild(tip);
+  const H=220,m={l:46,r:10,t:20,b:24};
+  const draw=()=>{
+    const W=Math.max(260,wrap.clientWidth),iw=W-m.l-m.r,ih=H-m.t-m.b;
+    let tmin=Infinity,tmax=-Infinity,vmax=0;
+    for(const s of ser){tmin=Math.min(tmin,s.t[0]);tmax=Math.max(tmax,s.t[s.t.length-1]);for(const v of s.v)if(v!=null&&v>vmax)vmax=v}
+    for(const r of o.ref||[])vmax=Math.max(vmax,r.y*1.05);
+    if(tmax<=tmin)tmax=tmin+1;
+    const ny=nice(vmax*1.05||1),x=t=>m.l+(t-tmin)/(tmax-tmin)*iw,y=v=>m.t+ih-v/ny.max*ih;
+    let g="";
+    if(o.run){const a=Math.max(tmin,o.run[0]),b=Math.min(tmax,o.run[1]);if(b>a)g+=`<rect x="${x(a)}" y="${m.t}" width="${x(b)-x(a)}" height="${ih}" fill="var(--band)"/>`}
+    for(let v=0;v<=ny.max+1e-9;v+=ny.step){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${+v.toFixed(3)}</text>`}
+    const tk=nice(tmax-tmin,6).step;for(let t=Math.ceil(tmin/tk)*tk;t<=tmax+1e-9;t+=tk)g+=`<text x="${x(t)}" y="${H-6}" text-anchor="middle">${+t.toFixed(2)}</text>`;
+    g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/>`;
+    for(const r of o.ref||[])g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(r.y)}" y2="${y(r.y)}" stroke="var(--ink2)" stroke-dasharray="2 4"/><text x="${W-m.r-2}" y="${y(r.y)-4}" text-anchor="end">${esc(r.label)}</text>`;
+    for(const s of ser){let d="",pen=false;s.t.forEach((t,i)=>{const v=s.v[i];if(v==null){pen=false;return}d+=(pen?"L":"M")+x(t).toFixed(1)+" "+y(v).toFixed(1);pen=true});
+      g+=`<path d="${d}" fill="none" style="stroke:var(${s.color})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${s.dash?'stroke-dasharray="6 4"':""}/>`;
+      if(s.t.length===1&&s.v[0]!=null)g+=`<circle cx="${x(s.t[0])}" cy="${y(s.v[0])}" r="3" style="fill:var(${s.color})"/>`}
+    g+=`<text x="4" y="10" style="font-weight:600">${esc(o.unit||"")}</text>`;
+    g+=`<line id="cx" y1="${m.t}" y2="${m.t+ih}" stroke="var(--ink2)" style="display:none"/><g id="hd"></g><rect id="ov" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+    wrap.querySelector("svg")?.remove();wrap.insertAdjacentHTML("afterbegin",`<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg>`);
+    const svg=wrap.querySelector("svg"),cx=$("#cx",svg),hd=$("#hd",svg),ov=$("#ov",svg);
+    ov.onmousemove=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*(W/r.width),t=tmin+(px-m.l)/iw*(tmax-tmin);
+      let rows="",dots="",tt=null;
+      for(const s of ser){const i=bsearch(s.t,t);if(Math.abs(s.t[i]-t)>Math.max(1.5,(tmax-tmin)/40))continue;tt??=s.t[i];const v=s.v[i];
+        rows+=`<div><span class="k" style="background:var(${s.color})"></span>${esc(s.name)}: <b style="display:inline">${fmt(v,o.dec??2)}</b> ${esc(o.unit||"")}</div>`;
+        if(v!=null)dots+=`<circle cx="${x(s.t[i])}" cy="${y(v)}" r="4" style="fill:var(${s.color})" stroke="var(--surface)" stroke-width="2"/>`}
+      if(tt==null){tip.style.display="none";cx.style.display="none";hd.innerHTML="";return}
+      cx.setAttribute("x1",x(tt));cx.setAttribute("x2",x(tt));cx.style.display="";hd.innerHTML=dots;
+      tip.innerHTML=`<b>t = ${tt.toFixed(1)} s</b>${rows}`;tip.style.display="block";
+      const tw=tip.offsetWidth,lx=x(tt)/W*r.width;tip.style.left=(lx+14+tw>r.width?lx-tw-14:lx+14)+"px";tip.style.top="8px"};
+    ov.onmouseleave=()=>{tip.style.display="none";cx.style.display="none";hd.innerHTML=""};
+  };
+  draw();
+  new ResizeObserver(()=>draw()).observe(wrap);
+  // table view
+  const det=document.createElement("details");det.innerHTML="<summary>Ver como tabela</summary>";
+  det.addEventListener("toggle",()=>{if(!det.open||det.querySelector("table"))return;
+    const ts=[...new Set(ser.flatMap(s=>s.t))].sort((a,b)=>a-b),idx=ser.map(s=>new Map(s.t.map((t,i)=>[t,s.v[i]])));
+    det.insertAdjacentHTML("beforeend",`<div class="scroll"><table><tr><th>t (s)</th>${ser.map(s=>`<th>${esc(s.name)}</th>`).join("")}</tr>${ts.slice(0,600).map(t=>`<tr><td>${t.toFixed(1)}</td>${idx.map(m=>`<td>${fmt(m.get(t),o.dec??2)}</td>`).join("")}</tr>`).join("")}</table></div>`)});
+  card.appendChild(det);
+}
+
+// ---------------------------------------------------------------- grouped bars (campaign)
+function barChart(host,o){
+  const card=document.createElement("div");card.className="card";card.innerHTML=`<h3>${esc(o.title)}</h3><p>${esc(o.unit)} · barra = média, pontos = corridas, linha = ${o.err}</p>`;host.appendChild(card);
+  const groups=o.groups.filter(g=>g.bars.some(b=>b.s));if(!groups.length){card.insertAdjacentHTML("beforeend",'<div class="empty">Sem dados</div>');return}
+  card.insertAdjacentHTML("beforeend",`<div class="legend"><span><i class="b" style="background:var(--s1)"></i>Baseline</span><span><i class="b" style="background:var(--s2)"></i>QoS</span></div>`);
+  const wrap=document.createElement("div");wrap.style.position="relative";card.appendChild(wrap);
+  const tip=document.createElement("div");tip.className="tip";wrap.appendChild(tip);
+  const W=520,H=210,m={l:46,r:8,t:20,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  let vmax=0;for(const g of groups)for(const b of g.bars)if(b.s){vmax=Math.max(vmax,b.s.max,b.s.mean+(b.s.n>=5&&b.s.ci95?b.s.ci95:0))}
+  const ny=nice(vmax*1.05||1),y=v=>m.t+ih-v/ny.max*ih,gw=iw/groups.length,bw=Math.min(46,gw/3);
+  let s="";for(let v=0;v<=ny.max+1e-9;v+=ny.step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${+v.toFixed(3)}</text>`;
+  groups.forEach((g,gi)=>{const cx=m.l+gw*(gi+.5);s+=`<text x="${cx}" y="${H-8}" text-anchor="middle">${esc(g.name)}</text>`;
+    g.bars.forEach((b,bi)=>{if(!b.s)return;const x0=cx+(bi-.5)*(bw+4)-bw/2,st=b.s,col=bi===0?"--s1":"--s2";
+      s+=`<g class="b" data-i="${gi}-${bi}"><rect x="${x0}" y="${y(st.mean)}" width="${bw}" height="${Math.max(0,y(0)-y(st.mean))}" rx="3" style="fill:var(${col})"/>`;
+      const lo=st.n>=5&&st.ci95!=null?st.mean-st.ci95:st.min,hi=st.n>=5&&st.ci95!=null?st.mean+st.ci95:st.max;
+      if(st.n>1)s+=`<line x1="${x0+bw/2}" x2="${x0+bw/2}" y1="${y(Math.max(0,lo))}" y2="${y(hi)}" stroke="var(--ink)" stroke-width="1.2"/><line x1="${x0+bw/2-4}" x2="${x0+bw/2+4}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--ink)"/><line x1="${x0+bw/2-4}" x2="${x0+bw/2+4}" y1="${y(Math.max(0,lo))}" y2="${y(Math.max(0,lo))}" stroke="var(--ink)"/>`;
+      st.values.forEach((v,k)=>{s+=`<circle cx="${x0+bw/2+(k-(st.values.length-1)/2)*5}" cy="${y(v)}" r="2.6" fill="var(--ink)" opacity=".6"/>`});
+      s+=`<rect x="${x0-3}" y="${m.t}" width="${bw+6}" height="${ih}" fill="transparent" data-tip="${esc(`<b>${g.name} · ${bi?"QoS":"Baseline"}</b>média ${fmt(st.mean,o.dec)} ± ${fmt(st.sd,o.dec)} (n=${st.n})<br>min ${fmt(st.min,o.dec)} · máx ${fmt(st.max,o.dec)}`)}"/></g>`})});
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/>`;
+  s=`<text x="4" y="10" style="font-weight:600">${esc(o.unit)}</text>`+s;
+  wrap.insertAdjacentHTML("afterbegin",`<svg viewBox="0 0 ${W} ${H}" height="${H}">${s}</svg>`);
+  const svg=wrap.querySelector("svg");
+  svg.addEventListener("mousemove",e=>{const t=e.target.dataset?.tip;if(!t){tip.style.display="none";return}const r=wrap.getBoundingClientRect();
+    tip.innerHTML=t;tip.style.display="block";const lx=e.clientX-r.left;tip.style.left=(lx+14+tip.offsetWidth>r.width?lx-tip.offsetWidth-14:lx+14)+"px";tip.style.top="8px"});
+  svg.addEventListener("mouseleave",()=>tip.style.display="none");
+}
+
+// ---------------------------------------------------------------- views
+const tile=(l,v,u,n)=>`<div class="tile"><div class="l">${esc(l)}</div><div class="v">${v}<small>${esc(u||"")}</small></div><div class="n">${n||"&nbsp;"}</div></div>`;
+const last=s=>s&&s.v&&s.v.length?s.v[s.v.length-1]:null;
+const lastNN=a=>{for(let i=(a||[]).length-1;i>=0;i--)if(a[i]!=null)return a[i];return null};
+
+function tiles(R){
+  const m=R.metrics||{},T=R.totals||{},v=R.vnf||{},f=R.flow||{};
+  if(Object.keys(m).length){
+    const qd=(T.queue_EF||0)+(T.queue_AF41||0)+(T.queue_BE||0)+(T.queue_FIFO||0),pd=(T.police_EF||0)+(T.police_AF41||0);
+    return [tile("VoIP RTT p99",fmt(m.voip_rtt_p99_ms),"ms",`média ${fmt(m.voip_rtt_avg_ms)} · p50 ${fmt(m.voip_rtt_p50_ms)} · máx ${fmt(m.voip_rtt_max_ms)}`),
+      tile("VoIP perda",fmt(m.voip_loss_pct),"%",`jitter ${fmt(m.voip_jitter_ms)} ms`),
+      tile("Vídeo perda",fmt(m.video_loss_pct),"%",`${fmt(m.video_mbps)} Mbit/s · jitter ${fmt(m.video_jitter_ms,3)} ms`),
+      tile("Bulk",fmt(m.bulk_mbps),"Mbit/s",`${fmt(m.bulk_retrans,0)} retransmissões TCP`),
+      R.meta.rogue?tile("Rogue",fmt(T.fw_rogue??m.fw_c_rogue,0),"pkts na fw",T.fw_rogue!=null||m.fw_c_rogue!=null?"descartados pela firewall":`chegou ao servidor (perda ${fmt(m.rogue_loss_pct)} %)`):"",
+      tile("Descartes no policer",fmt(qd+pd,0),"pkts",`filas ${fmt(qd,0)} · policing ${fmt(pd,0)}`)].join("");
+  }
+  const util=FLOWS.reduce((a,[k])=>a+(lastNN(f[k]?.mbps)||0),0);
+  const dps=Object.keys(v).filter(k=>k.startsWith("drop_pps:")&&!k.includes("fw_")).reduce((a,k)=>a+(last(v[k])||0),0);
+  return [tile("Utilização do link",fmt(util/LINK_MBIT*100,0),"%",`${fmt(util)} de ${LINK_MBIT} Mbit/s`),
+    tile("VoIP atraso (OWD)",fmt(lastNN(f.voip?.owd)),"ms",`jitter ${fmt(lastNN(f.voip?.jitter))} ms`),
+    tile("Descartes no policer",fmt(dps,0),"pkts/s","filas + policing"),
+    tile("Rogue bloqueado pela fw",fmt(last(v["drop_pps:fw_rogue"])||0,0),"pkts/s","")].join("");
+}
+
+function runCharts(host,R){
+  const f=R.flow||{},c=R.class||{},v=R.vnf||{},run=R.t_run;
+  const fs=(k,o={})=>FLOWS.filter(([n])=>f[n]&&!(o.skip||[]).includes(n)).map(([n,l,col])=>({name:l,color:col,t:f[n].t,v:f[n][k]}));
+  const cs=k=>CLASSES.filter(([n])=>c[n]).map(([n,l,col])=>({name:l,color:col,t:c[n].t,v:c[n][k]}));
+  const vs=(k,name,color,dash)=>v[k]?{name,color,t:v[k].t,v:v[k].v,dash}:null;
+  const common={run};
+  lineChart(host,{...common,title:"Débito por cliente",sub:"Quem usa o gargalo de 10 Mbit/s (monitor, por IP de origem)",unit:"Mbit/s",series:fs("mbps"),ref:[{y:LINK_MBIT,label:"capacidade 10 Mbit/s"}],hint:"o monitor está a correr?"});
+  lineChart(host,{...common,title:"Atraso unidireccional (OWD) do VoIP",sub:"Medido no monitor, a meio da cadeia; só pacotes RTP",unit:"ms",series:[
+    ...[["voip","VoIP","--s1"],["rogue","Rogue","--s4"]].filter(([n])=>f[n]).flatMap(([n,l,col])=>[{name:l+" média",color:col,t:f[n].t,v:f[n].owd},{name:l+" máx",color:col,dash:1,t:f[n].t,v:f[n].owd_max}])]});
+  lineChart(host,{...common,title:"Jitter (RFC 3550)",sub:"Variação do atraso entre pacotes RTP consecutivos",unit:"ms",series:fs("jitter",{skip:["video","bulk"]})});
+  lineChart(host,{...common,title:"Débito por classe DSCP",sub:"Depois do classifier: EF / AF41 / BE (em baseline tudo é BE)",unit:"Mbit/s",series:cs("mbps"),ref:[{y:LINK_MBIT,label:"capacidade"}]});
+  const dr=[vs("drop_pps:fw_rogue","fw: rogue","--s4"),vs("drop_pps:fw_unauth","fw: não autorizado","--s6"),
+    sumSeries([v["drop_pps:police_EF"]&&{t:v["drop_pps:police_EF"].t,v:v["drop_pps:police_EF"].v},v["drop_pps:police_AF41"]&&{t:v["drop_pps:police_AF41"].t,v:v["drop_pps:police_AF41"].v}],"policer: ingress police","--s5"),
+    vs("drop_pps:queue_EF","fila EF","--s1"),vs("drop_pps:queue_AF41","fila AF41","--s2"),vs("drop_pps:queue_BE","fila BE","--s3"),vs("drop_pps:queue_FIFO","fila FIFO (baseline)","--s3")];
+  lineChart(host,{...common,title:"Pacotes descartados por local",sub:"Onde cada VNF tira pacotes (contadores da fw, policer e filas HTB/TBF)",unit:"pkts/s",dec:0,series:dr,hint:"o amostrador de contadores só corre dentro de scenario.py"});
+  lineChart(host,{...common,title:"Ocupação das filas no gargalo",sub:"Pacotes à espera (backlog) por classe; limite das filas: EF 30, AF41/BE 100 pkts",unit:"pkts",dec:0,
+    series:[vs("backlog_pkts:EF","EF","--s1"),vs("backlog_pkts:AF41","AF41","--s2"),vs("backlog_pkts:BE","BE","--s3"),vs("backlog_pkts:FIFO","FIFO (baseline)","--s3")]});
+  lineChart(host,{...common,title:"Classifier: pacotes por segundo",sub:"Entrada na NFQUEUE vs processados pelo Python; diferença = o classifier não acompanha",unit:"pkts/s",dec:0,
+    series:[vs("clf_pps:queued","entram na NFQUEUE","--s1"),vs("clf_pps:processed","classificados","--s2",1)],hint:"só no modo --qos"});
+  lineChart(host,{...common,title:"Saída do policer por classe",sub:"Débito efectivamente enviado pelas filas HTB (ou pela FIFO em baseline)",unit:"Mbit/s",
+    series:[vs("egress_mbps:EF","EF","--s1"),vs("egress_mbps:AF41","AF41","--s2"),vs("egress_mbps:BE","BE","--s3"),vs("egress_mbps:FIFO","FIFO (baseline)","--s3")],ref:[{y:LINK_MBIT,label:"capacidade"}]});
+}
+
+function selectRun(el,val,onch,withAuto){
+  el.innerHTML=(withAuto?`<option value="auto">Última / em curso</option>`:"")+runs.map(r=>`<option value="${esc(r.id)}">${esc(r.label)}${r.rogue===false?" (sem rogue)":""}</option>`).join("");
+  el.value=val;if(el.value!==val&&el.options.length)el.selectedIndex=0;el.onchange=()=>onch(el.value)}
+
+async function viewRun(first){
+  const main=$("#main");
+  if(first)main.innerHTML=`<div class="bar"><label>Corrida <select id="rs"></select></label><span id="rl" class="pill"></span></div><div class="tiles" id="tiles"></div><div class="grid" id="charts"></div>
+  <p class="note">Faixa azul = duração do cliente; fora dela ~3 s de margem. Métricas de cliente (RTT, perda, débito) vêm do rtp_probe e do iperf3; o resto vem do monitor e dos contadores das VNFs.</p>`;
+  selectRun($("#rs"),runId,id=>{runId=id;viewRun(false)},true);
+  let R;try{R=await api("/api/run?id="+encodeURIComponent(runId))}catch(e){$("#charts").innerHTML=`<div class="empty">Sem dados: ${esc(e.message)}<br>Corre <code>./tools/scenario.py --qos</code> dentro do container.</div>`;$("#tiles").innerHTML="";return}
+  $("#rl").textContent=(R.live?"● ":"")+R.label+(R.meta?.rogue?" · com rogue":R.meta?.rogue===false?" · sem rogue":"");
+  $("#tiles").innerHTML=tiles(R);const ch=$("#charts");ch.innerHTML="";runCharts(ch,R);
+}
+
+async function viewCompare(){
+  const main=$("#main");
+  main.innerHTML=`<div class="bar"><label><i class="b" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--s1)"></i> A <select id="ra"></select></label><label><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--s2)"></i> B <select id="rb"></select></label></div><div id="cmp"></div>`;
+  const single=runs;if(single.length<2){$("#cmp").innerHTML='<div class="empty">Precisas de pelo menos duas corridas (por exemplo --baseline e --qos).</div>';return}
+  const pick=m=>(runs.find(r=>r.mode===m&&r.rogue===(runs[0].rogue))||runs.find(r=>r.mode===m)||runs[0]).id;
+  let a=pick("baseline"),b=pick("qos");if(a===b)b=runs.find(r=>r.id!==a).id;
+  selectRun($("#ra"),a,v=>{a=v;go()});selectRun($("#rb"),b,v=>{b=v;go()});
+  async function go(){
+    const [A,B]=await Promise.all([api("/api/run?id="+encodeURIComponent(a)),api("/api/run?id="+encodeURIComponent(b))]);
+    const el=$("#cmp");el.innerHTML="";
+    const rows=Object.keys(A.metrics).filter(k=>k in B.metrics).map(k=>[k,A.metrics[k],B.metrics[k]]);
+    const names={voip_rtt_avg_ms:["VoIP RTT média","ms"],voip_rtt_p50_ms:["VoIP RTT p50","ms"],voip_rtt_p95_ms:["VoIP RTT p95","ms"],voip_rtt_p99_ms:["VoIP RTT p99","ms"],voip_rtt_max_ms:["VoIP RTT máx","ms"],voip_jitter_ms:["VoIP jitter","ms"],voip_loss_pct:["VoIP perda","%"],video_loss_pct:["Vídeo perda","%"],video_jitter_ms:["Vídeo jitter","ms"],video_mbps:["Vídeo débito","Mbit/s"],bulk_mbps:["Bulk débito","Mbit/s"],bulk_retrans:["Bulk retransmissões","pkts"],rogue_loss_pct:["Rogue perda","%"],fw_c_rogue:["fw: descartes rogue","pkts"],tc_queue_drops:["Descartes nas filas","pkts"],tc_police_drops:["Descartes no policing","pkts"]};
+    el.insertAdjacentHTML("beforeend",`<div class="card" style="margin-bottom:12px"><h3>Métricas dos clientes</h3><p>B/A &lt; 1 é melhor para atraso e perda; &gt; 1 é melhor para débito.</p><div class="scroll" style="max-height:none"><table><tr><th>Métrica</th><th>A</th><th>B</th><th>B / A</th></tr>${rows.filter(r=>names[r[0]]).map(([k,x,y])=>`<tr><td>${names[k][0]} (${names[k][1]})</td><td>${fmt(x)}</td><td>${fmt(y)}</td><td>${x?fmt(y/x):"–"}</td></tr>`).join("")}</table></div></div>`);
+    const g=document.createElement("div");g.className="grid";el.appendChild(g);
+    const two=(title,sub,unit,fn,o={})=>lineChart(g,{title,sub,unit,run:null,...o,series:[{name:"A · "+A.label,color:"--s1",...fn(A)},{name:"B · "+B.label,color:"--s2",...fn(B)}]});
+    const fl=(k,key)=>R=>R.flow[k]?{t:R.flow[k].t,v:R.flow[k][key]}:{t:[],v:[]};
+    two("Atraso VoIP (média)","OWD no monitor, tempo desde o início da corrida (início do tráfego em ≈3 s)","ms",fl("voip","owd"));
+    two("Atraso VoIP (máximo por segundo)","Picos de atraso","ms",fl("voip","owd_max"));
+    two("Jitter VoIP","RFC 3550","ms",fl("voip","jitter"));
+    two("Débito do vídeo","Deve ficar perto de 5 Mbit/s","Mbit/s",fl("video","mbps"),{ref:[{y:5,label:"oferecido 5 Mbit/s"}]});
+    two("Débito do bulk (TCP)","O que sobra do gargalo","Mbit/s",fl("bulk","mbps"));
+    const tot=R=>{const k=Object.keys(R.vnf).filter(x=>x.startsWith("drop_pps:"));const s=sumSeries(k.map(x=>R.vnf[x]),"");return s?{t:s.t,v:s.v}:{t:[],v:[]}};
+    two("Pacotes descartados (todas as VNFs)","fw + policing + filas","pkts/s",tot,{dec:0});
+  }
+  go();
+}
+
+async function viewCampaign(){
+  const main=$("#main");const cs=await api("/api/campaigns");
+  if(!cs.length){main.innerHTML='<div class="empty">Ainda não há campanhas. Corre <code>./tools/campaign.py</code> dentro do container.</div>';return}
+  main.innerHTML=`<div class="bar"><label>Campanha <select id="cs">${cs.map(c=>`<option>${esc(c.name)}</option>`).join("")}</select></label><span class="pill" id="ci"></span></div><div class="grid" id="bars"></div><h2>Tabela</h2><div class="card"><div class="scroll" style="max-height:none" id="tbl"></div></div>`;
+  async function go(){
+    const D=await api("/api/campaign?name="+encodeURIComponent($("#cs").value)),sc=D.scenarios,ns=Object.values(sc).flatMap(s=>Object.values(s).map(x=>x.n));
+    $("#ci").textContent=`${D.manifest?.reps??"?"} repetições pedidas · n mínimo ${Math.min(...ns)} · ${Math.min(...ns)<5?"barras de erro = mín–máx (n<5)":"barras de erro = IC 95 %"}`;
+    const el=$("#bars");el.innerHTML="";
+    for(const k of ["voip_rtt_avg_ms","voip_rtt_p99_ms","voip_rtt_max_ms","voip_loss_pct","video_loss_pct","video_jitter_ms","bulk_mbps","bulk_retrans"]){
+      const mt=D.metrics[k];
+      barChart(el,{title:mt.title,unit:mt.unit,dec:mt.dec,err:Math.min(...ns)<5?"mín–máx":"IC 95 %",groups:[["Sem rogue","baseline_norogue","qos_norogue"],["Com rogue","baseline","qos"]].map(([name,b,q])=>({name,bars:[{s:sc[b]?.[k]},{s:sc[q]?.[k]}]}))});
+    }
+    const order=[...D.order.filter(s=>sc[s]),...Object.keys(sc).filter(s=>!D.order.includes(s))];
+    $("#tbl").innerHTML=`<table><tr><th>Métrica</th>${order.map(s=>`<th>${esc(D.label[s]||s)} (n=${Object.values(sc[s])[0].n})</th>`).join("")}</tr>${Object.keys(D.metrics).filter(k=>order.some(s=>sc[s][k])).map(k=>`<tr><td>${esc(D.metrics[k].title)} (${esc(D.metrics[k].unit)})</td>${order.map(s=>{const x=sc[s][k];return`<td>${x?fmt(x.mean,D.metrics[k].dec)+(x.n>1?" ± "+fmt(x.sd,D.metrics[k].dec):""):"–"}</td>`}).join("")}</tr>`).join("")}</table>`;
+  }
+  $("#cs").onchange=go;go();
+}
+
+// ---------------------------------------------------------------- shell
+const TABS=[["run","Corrida"],["cmp","Comparar"],["camp","Campanha"]];
+function renderTabs(){$("#tabs").innerHTML=TABS.map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===tab}">${l}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.k;show()})}
+async function show(){
+  renderTabs();clearInterval(timer);
+  try{runs=await api("/api/runs")}catch(e){runs=[]}
+  try{if(tab==="run"){await viewRun(true);timer=setInterval(tick,2000)}else if(tab==="cmp")await viewCompare();else await viewCampaign()}
+  catch(e){$("#main").innerHTML=`<div class="empty">Erro: ${esc(e.message)}</div>`}
+}
+async function tick(){
+  let st;try{st=(await api("/api/status")).experiment}catch(e){$("#state").textContent="servidor sem resposta";$("#dot").className="dot";return}
+  $("#dot").className="dot"+(st.active?" on":"");$("#state").textContent=st.active?`a correr: ${st.tag||st.mode}`:"parado";
+  if(lastActive===true&&!st.active){runs=await api("/api/runs");}
+  const refresh=tab==="run"&&runId==="auto"&&(st.active||lastActive!==st.active);
+  lastActive=st.active;
+  if(refresh)viewRun(false);
+}
+show().then(tick);setInterval(()=>{if(tab!=="run")tick()},3000);
+</script>
+</body>
+</html>

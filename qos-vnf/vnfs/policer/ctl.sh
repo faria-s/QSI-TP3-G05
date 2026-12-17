@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# ctl.sh diffserv|baseline|stop|status
-#   eth0 (client side):  (token bucket)  -> discards excess
-#   eth1 (out = bottleneck)       : HTB with priorities EF > AF41 > BE
+# Policer VNF.  ctl.sh diffserv|baseline|stop|status
+#   diffserv: eth0 (ingress)  token-bucket policing per class (excess is dropped)
+#             eth1 (egress, 10 Mbit/s bottleneck)  HTB with priorities EF > AF41 > BE
+#   baseline: eth1 plain TBF at the bottleneck rate, single FIFO (no classes, no policing)
 source "$(dirname "$0")/../../config/qos.env"
 IN=eth0; OUT=eth1
 clear_all() { tc qdisc del dev $IN ingress 2>/dev/null; tc qdisc del dev $OUT root 2>/dev/null; return 0; }
@@ -14,13 +15,13 @@ case "${1:-}" in
 
   diffserv)
     clear_all
-    # --- : token bucket
+    # --- ingress: policing by DSCP (0xb8 = EF, 0x88 = AF41)
     tc qdisc add dev $IN handle ffff: ingress
     tc filter add dev $IN parent ffff: protocol ip prio 1 u32 match ip tos 0xb8 0xfc \
         police rate $EF_POLICE burst $EF_PBURST drop flowid :1
     tc filter add dev $IN parent ffff: protocol ip prio 2 u32 match ip tos 0x88 0xfc \
         police rate $AF_POLICE burst $AF_PBURST drop flowid :1
-    # --- out: HTB  ---
+    # --- egress: HTB, one pfifo per class; unclassified traffic goes to 1:30 (BE)
     tc qdisc add dev $OUT root handle 1: htb default 30
     tc class add dev $OUT parent 1:  classid 1:1  htb rate $LINK_RATE ceil $LINK_RATE
     tc class add dev $OUT parent 1:1 classid 1:10 htb rate $EF_RATE ceil $EF_CEIL prio 0 quantum 3000

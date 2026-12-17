@@ -33,13 +33,13 @@
         
       </services>
     </device>
-    <device id="20" name="classif" icon="" canvas="0" type="router" class="" image="" compose="" compose_name="">
+    <device id="20" name="fw" icon="" canvas="0" type="router" class="" image="" compose="" compose_name="">
       <position x="300.0" y="270.0" lat="47.57671214672591" lon="-122.12828179997145" alt="2.0"/>
       <services>
         <service name="IPForward"/>
       </services>
     </device>
-    <device id="21" name="fw" icon="" canvas="0" type="router" class="" image="" compose="" compose_name="">
+    <device id="21" name="classif" icon="" canvas="0" type="router" class="" image="" compose="" compose_name="">
       <position x="434.0" y="272.0" lat="47.57669396655129" lon="-122.12647618625036" alt="2.0"/>
       <services>
         <service name="IPForward"/>

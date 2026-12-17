@@ -1,4 +1,4 @@
-# QoSI TP3: imagem CORE (construída por docker/core.sh --build) + dependências das VNFs.
+# QoSI TP3: imagem CORE (construída por docker/core.bash --build) + dependências das VNFs.
 # Contexto de build = raiz do repositório (para copiar requirements.txt).
 ARG CORE_VERSION=9.2.1
 FROM core-emane:${CORE_VERSION}
@@ -21,7 +21,6 @@ RUN echo "iperf3 iperf3/start_daemon boolean false" | debconf-set-selections && 
         iptables \
         # análise de resultados nos testes
         jq \
-        make \
         # Python do sistema + compilar o NetfilterQueue (VNF classificador)
         python3-pip \
         python3-dev \
@@ -32,15 +31,15 @@ RUN echo "iperf3 iperf3/start_daemon boolean false" | debconf-set-selections && 
         nano \
     && rm -rf /var/lib/apt/lists/*
 
-# Dependências Python instaladas diretamente na imagem (mesmo requirements.txt usado fora do Docker).
+# Dependências Python instaladas diretamente na imagem.
 # O CORE usa o seu próprio venv em /opt/core/venv, por isso não há interferência.
+# O repositório não é copiado para a imagem: docker/core.bash monta-o em /workspace.
 COPY requirements.txt /tmp/requirements.txt
-COPY ./qos-vnf /workspace/qos-vnf/
 
 RUN python3 -m pip install --no-cache-dir -r /tmp/requirements.txt && \
-    python3 -c "import scapy, netfilterqueue, prometheus_client; print('deps OK')"
+    python3 -c "import scapy, netfilterqueue, matplotlib; print('deps OK')"
 
-# config/qos.env usa este interpretador.
+# config/qos.env usa este interpretador (variável PY).
 ENV PY=/usr/bin/python3
 
 ENTRYPOINT ["/opt/core/venv/bin/core-daemon"]

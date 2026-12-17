@@ -1,11 +1,11 @@
 # shellcheck shell=bash
-# Common functions for all scripts
+# Common functions for all node scripts
 NODES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$NODES_DIR/../config/qos.env"
 
-[ -x "$PY" ] || { echo "venv não encontrado ($PY). Corre 'make deps' no terminal da VM (fora do CORE)." >&2; exit 1; }
+command -v "$PY" >/dev/null || { echo "Python não encontrado ($PY). Corre dentro do container (docker/core.bash --shell)." >&2; exit 1; }
 
-expect_node() {  # aviso (não bloqueia) se o terminal não parecer ser o do nó certo
+expect_node() {  # warning (does not block) if the terminal does not look like the right node's
   local h; h="$(hostname)"
   [ "$h" = "$1" ] || echo "AVISO: hostname '$h' != '$1'. Tens a certeza que estás no terminal do nó $1? (Ctrl+C para cancelar)" >&2
 }

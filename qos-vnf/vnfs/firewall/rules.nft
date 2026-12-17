@@ -1,4 +1,8 @@
-# FW VNF: whitelist , policy drop.
+# Firewall VNF: whitelist (src -> dst : port), policy drop.
+# Only the traffic that the clients really generate is allowed (see nodes/*.sh):
+#   voip  -> s_voip : UDP 16384            (rtp_probe; RTP range 16384-16484)
+#   video -> s_video: UDP 5004 data + TCP 5004 control channel of iperf3 -u
+#   bulk  -> s_bulk : TCP 21               (iperf3 -P 2: control and data streams)
 flush ruleset
 table inet qosfw {
   counter c_rogue  { }
@@ -11,15 +15,15 @@ table inet qosfw {
     ct state invalid drop
     ct state established,related accept
 
-    # non authorized host
+    # unauthorized host
     ip saddr 10.0.1.99 counter name c_rogue drop
 
-    # services allowed: src -> dest : port
     ip saddr 10.0.1.11 ip daddr 10.0.9.11 udp dport 16384-16484 accept   # VoIP
-    ip saddr 10.0.1.21 ip daddr 10.0.9.21 udp dport 5004-5010   accept   # vídeo (dados)
-    ip saddr 10.0.1.21 ip daddr 10.0.9.21 tcp dport 5004-5010   accept   # vídeo (controlo iperf3)
-    ip saddr 10.0.1.31 ip daddr 10.0.9.31 tcp dport 20-21       accept   # bulk/FTP
+    ip saddr 10.0.1.21 ip daddr 10.0.9.21 udp dport 5004-5010   accept   # video data
+    ip saddr 10.0.1.21 ip daddr 10.0.9.21 tcp dport 5004        accept   # video (iperf3 control)
+    ip saddr 10.0.1.31 ip daddr 10.0.9.31 tcp dport 21          accept   # bulk
 
+    # connectivity checks from the clients (ping)
     ip saddr @clients ip daddr 10.0.9.0/24 icmp type echo-request limit rate 10/second accept
 
     limit rate 5/second log prefix "FW-DROP "

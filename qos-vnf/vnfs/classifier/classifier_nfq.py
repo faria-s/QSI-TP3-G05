@@ -5,12 +5,14 @@
 - 'rtp_check': for the EF class, only marks traffic if the UDP payload looks like RTP (version 2),
   preventing arbitrary traffic on VoIP ports from stealing priority.
 - Fail-open: any error -> the packet passes through unchanged.
+- Stats: a fresh stats file is written at start-up (so stale counters from a previous run never
+  survive) and refreshed every second by a background thread, even when no packets arrive.
 """
-import argparse, json, os, signal, sys, time
+import argparse, json, os, signal, sys, threading, time
 from netfilterqueue import NetfilterQueue
 from scapy.layers.inet import IP, UDP, TCP
 
-DSCP = {"BE": 0, "CS1": 8, "AF41": 34, "EF": 46}
+DSCP = {"BE": 0, "AF41": 34, "EF": 46}
 
 
 def looks_like_rtp(payload: bytes) -> bool:
@@ -38,7 +40,9 @@ def classify(ip, rules, default):
 class Classifier:
     def __init__(self, rules, default, stats_path, verbose=False):
         self.rules, self.default, self.stats_path, self.verbose = rules, default, stats_path, verbose
-        self.stats, self.last_dump = {}, 0.0
+        self.stats = {}
+        self.lock = threading.Lock()
+        self.stop_evt = threading.Event()
 
     def handle(self, pkt):
         try:
@@ -48,21 +52,30 @@ class Classifier:
             ip.tos = (DSCP[cls] << 2) | (ip.tos & 0x03)   # preserve ECN
             del ip.chksum                                   # only IP checksum depends on TOS
             pkt.set_payload(bytes(ip))
-            s = self.stats.setdefault(rule, {"class": cls, "packets": 0, "bytes": 0})
-            s["packets"] += 1; s["bytes"] += len(raw)
-            self.maybe_dump()
+            with self.lock:
+                s = self.stats.setdefault(rule, {"class": cls, "packets": 0, "bytes": 0})
+                s["packets"] += 1; s["bytes"] += len(raw)
         except Exception as e:                              # fail-open
             print("error:", e, file=sys.stderr)
         pkt.accept()
 
-    def maybe_dump(self, force=False):
-        now = time.time()
-        if force or now - self.last_dump > 2:
-            with open(self.stats_path, "w") as f:
-                json.dump({"ts": now, "rules": self.stats}, f, indent=1)
-            self.last_dump = now
-            if self.verbose:
-                print(time.strftime("%H:%M:%S"), " | ".join(f"{k}->{v['class']}: {v['packets']} pkts" for k, v in self.stats.items()) or "(no traffic)", flush=True)
+    def dump(self):
+        """Atomic write (tmp + rename) of the counters snapshot."""
+        with self.lock:
+            snap = {k: dict(v) for k, v in self.stats.items()}
+        tmp = self.stats_path + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump({"ts": time.time(), "rules": snap}, f, indent=1)
+        os.replace(tmp, self.stats_path)
+        if self.verbose:
+            print(time.strftime("%H:%M:%S"), " | ".join(f"{k}->{v['class']}: {v['packets']} pkts" for k, v in snap.items()) or "(no traffic)", flush=True)
+
+    def dump_loop(self, period=1.0):
+        while not self.stop_evt.wait(period):
+            try:
+                self.dump()
+            except OSError as e:
+                print("stats error:", e, file=sys.stderr)
 
 
 def main():
@@ -76,13 +89,15 @@ def main():
     c = Classifier(cfg["rules"], cfg.get("default", "BE"), a.stats, a.verbose)
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     q = NetfilterQueue(); q.bind(a.queue, c.handle)
+    c.dump()                                                # overwrite any stale stats file right away
+    threading.Thread(target=c.dump_loop, daemon=True).start()
     print(f"classifier active (queue {a.queue}, {len(cfg['rules'])} rules)", flush=True)
     try:
         q.run()
     except KeyboardInterrupt:
         pass
     finally:
-        c.maybe_dump(force=True); q.unbind()
+        c.stop_evt.set(); c.dump(); q.unbind()
 
 if __name__ == "__main__":
     main()

@@ -1,0 +1,7 @@
+.git
+docker/core
+docker/state
+qos-vnf/results
+qos-vnf/.qos-runs
+**/__pycache__
+*.zip

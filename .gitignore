@@ -1,11 +1,7 @@
-run/*
-!run/.gitkeep
-results/*
-!results/.gitkeep
 __pycache__/
 .venv/
-.qos-runs/
 docker/core/
 docker/state/
+qos-vnf/.qos-runs/
 qos-vnf/results/*
 !qos-vnf/results/.gitkeep

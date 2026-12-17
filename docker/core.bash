@@ -20,6 +20,7 @@ TOPOLOGY="topology/topologia_qos.xml"   # relativo à raiz do repositório
 
 docker() {
     # run docker with sudo
+    # shellcheck disable=SC2033  # "docker" below is the external binary, not this function
     sudo docker "$@"
 }
 
@@ -134,11 +135,6 @@ gui() {
     fi
 }
 
-check() {
-    # Preflight: confirms the kernel/tools can run the VNFs (tc, nftables, iptables, NFQUEUE).
-    docker exec -it "$CONTAINER" bash /workspace/scripts/check_env.sh
-}
-
 stop() {
     # Stops the container and revokes X11 access.
     docker stop "$CONTAINER"
@@ -155,13 +151,12 @@ Usage: ${0##*/} <command>
     --stop            Stop CORE container
     --restart         Restart CORE container
     --gui [x.xml]     Launch CORE GUI (default: $TOPOLOGY)
-    --check           Verify kernel/tools support for the VNFs
     --shell           Enter container shell
     --logs            Follow daemon logs
     --status          Show container status
     --help            Show this message
 
-Inside the container the repository is at /workspace, e.g. /workspace/nodes/s_voip.sh
+Inside the container the repository is at /workspace, e.g. /workspace/qos-vnf/tools/scenario.py
 EOT
 }
 
@@ -172,7 +167,6 @@ case "${1:---help}" in
        --stop)  stop ;;
     --restart)  stop; start ;;
         --gui)  shift; gui "$@" ;;
-      --check)  check ;;
       --shell)  docker exec -it "$CONTAINER" bash ;;
        --logs)  docker logs -f "$CONTAINER" ;;
      --status)  docker ps -a --filter "name=^/${CONTAINER}$" ;;
